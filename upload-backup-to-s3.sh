@@ -10,6 +10,11 @@ BACKUP_ARCHIVE_PATH="/tmp/$BACKUP_ARCHIVE_NAME"
 
 TEMP_DIR=`mktemp -d`
 cp $BACKUP_LIST $TEMP_DIR
+# OS-level auth evidence (login attribution): /var/log/secure only exists when
+# rsyslog is installed; the journal always holds the current boot's sshd/PAM/sudo
+# records (auth + authpriv facilities).
+cp /var/log/secure $TEMP_DIR 2>/dev/null || true
+journalctl -q -o short-iso --since "7 days ago" SYSLOG_FACILITY=4 SYSLOG_FACILITY=10 > $TEMP_DIR/journal_auth.log 2>/dev/null || true
 pushd $TEMP_DIR > /dev/null
 tar -czf $BACKUP_ARCHIVE_PATH *
 popd > /dev/null
