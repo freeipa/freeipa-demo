@@ -15,13 +15,13 @@ def check(debug):
     logger.info("Start FreeIPA check")
 
     logger.info("Check DNS")
-    soa = dns.resolver.query(demo_configuration['dns_zone'], 'SOA')
+    soa = dns.resolver.resolve(demo_configuration['dns_zone'], 'SOA')
 
     demo_check_name = dns.name.from_text(demo_configuration['dns_demo_hostname'])
     if soa[0].mname != demo_check_name:
         raise CheckError("DNS error: SOA MNAME does not match")
 
-    a = dns.resolver.query(demo_check_name, 'A')
+    a = dns.resolver.resolve(demo_check_name, 'A')
     if len(a) > 1:
         raise CheckError("DNS error: too many A records")
 
@@ -39,6 +39,8 @@ def check(debug):
     headers = {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Accept': 'text/html',
+            # FreeIPA rejects login_password without a Referer (CSRF check)
+            'Referer': 'https://{}/ipa/ui/'.format(demo_configuration['dns_demo_hostname']),
     }
     demo_login_url = 'https://{}/ipa/session/login_password'.format(demo_configuration['dns_demo_hostname'])
 

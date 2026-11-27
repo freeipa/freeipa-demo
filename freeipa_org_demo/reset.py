@@ -114,14 +114,16 @@ def reset(debug, unattended, maint_mode, rebuild, eip, instance_type=ec2_configu
     if eip:
         logger.debug("Allocate Elastic IP address")
         eip_addrs = ec2_client.describe_addresses(PublicIps=[ec2_configuration['instance_elastic_ip']])
-        old_instance_id = eip_addrs['Addresses'][0].get('InstanceId')
+        eip_address = eip_addrs['Addresses'][0]
+        old_instance_id = eip_address.get('InstanceId')
 
         if old_instance_id:
             logger.info("Instance {} is pointing at EIP {}".format(old_instance_id, ec2_configuration['instance_elastic_ip']))
             logger.debug("Remove old instance pointed from EIP?")
             reply = yes_no('Terminate {}?'.format(old_instance_id), unattended)
             if reply:
-                ec2_client.disassociate_address(PublicIp=ec2_configuration['instance_elastic_ip'])
+                ec2_client.disassociate_address(
+                    AssociationId=eip_address['AssociationId'])
 
                 logger.debug("Backing up logs before termination")
                 ssm_client = boto3.client('ssm')
@@ -155,7 +157,7 @@ def reset(debug, unattended, maint_mode, rebuild, eip, instance_type=ec2_configu
         # a valid state for this operation.
         response = ec2_client.associate_address(
             InstanceId=new_instance_id,
-            PublicIp=ec2_configuration['instance_elastic_ip'],
+            AllocationId=eip_address['AllocationId'],
             AllowReassociation=False,
         )
         logger.debug("New public (elastic) IP: {}".format(ec2_configuration['instance_elastic_ip']))
