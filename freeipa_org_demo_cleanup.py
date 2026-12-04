@@ -27,10 +27,13 @@ if __name__ == '__main__':
 def handler(event, context):
     print("Run FreeIPA Demo Cleanup Lambda", event, context)
     purge_old_instances(
-            debug=False,
-            instance_name=ec2_configuration['instance_instance_name'],
-            min_age=ec2_configuration['instance_purge_min_age'],
-            dry_run=False)
-    print("FreeIPA Demo Check Lambda finished")
+            debug=event.get('debug', False),
+            instance_name=event.get('instance_name',
+                                    ec2_configuration['instance_instance_name']),
+            min_age=event.get('min_age',
+                              event.get('instance_min_age',
+                                        ec2_configuration['instance_purge_min_age'])),
+            dry_run=event.get('dry_run', False))
+    print("FreeIPA Demo Cleanup Lambda finished")
     return {'message': "FreeIPA Demo Cleanup sucessful"}
 

@@ -26,11 +26,13 @@ if __name__ == '__main__':
 # Triggered by Amazon AWS
 def handler(event, context):
     print("Run FreeIPA Demo Lambda", event, context)
+    maint_mode = event.get('maint_mode', False)
     demo_reset(debug=True,
                unattended=True,
-               maint_mode=False,
+               maint_mode=maint_mode,
                rebuild=True,
-               eip=True,
-               instance_type=ec2_configuration['instance_type'])
+               eip=event.get('eip', not maint_mode),
+               instance_type=event.get('instance_type',
+                                        ec2_configuration['instance_type']))
     print("FreeIPA Demo Lambda finished")
     return {'message': "FreeIPA Demo sucessfully (re)started"}
